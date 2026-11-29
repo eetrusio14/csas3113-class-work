@@ -1,11 +1,7 @@
-#lang racket
-(require "parenthec.rkt")
-
-;; Release tooling loads this file while it is still incomplete. Keep
-;; the filename and the main interface unchanged; replace the paste
-;; placeholders below with your own corrected Assignment 7 work.
-
-(provide main)
+;; #lang racket
+;; (require "parenthec.rkt")
+;; (require rackunit)
+;; (provide main)
 
 #| Assignment 9: ParentheC Interpreter |#
 
@@ -108,120 +104,90 @@
   (lambda body)
   (app rator rand))
 
-
-
-
 ;; PASTE YOUR VALUE-OF-CPS, APPLY-K, APPLY-ENV, APPLY-CLOSURE, AND
 ;; THEIR CONSTRUCTORS HERE. Begin by replacing these load-only
 ;; placeholders with your own corrected Assignment 7 definitions.
 
+;; HW7 value-of-cps interpreter (ignore) -> see below for new value-of-cps
 ;; value-of-cps: lex-expr env continuation -> any
 ;; Purpose: Delivers the value of expr, evaluated in env, to continuation k.
-(define (value-of-cps expr env k)
-  (match expr
-    ;; a constant is already a value
-    [`(const ,cexpr) (apply-k k cexpr)]
-    ;; evaluate nexp1, then nexp2, then multiply the two values
-    [`(mult ,nexp1 ,nexp2) (value-of-cps nexp1 env (make-mult-outer-k nexp2 env k))]
-    ;; evaluate the operand, then apply sub1 to its value
-    [`(sub1 ,nexp) (value-of-cps nexp env (make-sub1-k k))]
-    ;; evaluate the operand, then apply zero? to its value
-    [`(zero ,nexp) (value-of-cps nexp env (make-zero-k k))]
-    ;; evaluate the test, then continue with one branch as a tail call that reuses k
-    [`(if ,test ,conseq ,alt) (value-of-cps test env (make-if-k conseq alt env k))]
-    ;; bind k itself at address 0; if the body just returns, it returns to k
-    [`(letcc ,body) (value-of-cps body (extend-env k env) k)]
-    ;; evaluate k-exp to a continuation, then evaluate v-exp straight into it; the current k is dropped
-    [`(throw ,k-exp ,v-exp) (value-of-cps k-exp env (make-throw-k v-exp env))]
-    ;; evaluate e, then run the body in env extended with that value
-    [`(let ,e ,body) (value-of-cps e env (make-let-k body env k))]
-    ;; look up the lexical address and deliver what it holds
-    [`(var ,y) (apply-env env y k)]
-    ;; a closure is a value; it remembers the body and the definition-time env
-    [`(lambda ,body) (apply-k k (make-closure body env))]
-    ;; evaluate rator, then rand, then apply the closure with the caller's k
-    [`(app ,rator ,rand) (value-of-cps rator env (make-app-outer-k rand env k))]))
+;; (define (value-of-cps expr env k)
+;;   (match expr
+;;     ;; a constant is already a value
+;;     [`(const ,cexpr) (apply-k k cexpr)]
+;;     ;; evaluate nexp1, then nexp2, then multiply the two values
+;;     [`(mult ,nexp1 ,nexp2) (value-of-cps nexp1 env (make-mult-outer-k nexp2 env k))]
+;;     ;; evaluate the operand, then apply sub1 to its value
+;;     [`(sub1 ,nexp) (value-of-cps nexp env (make-sub1-k k))]
+;;     ;; evaluate the operand, then apply zero? to its value
+;;     [`(zero ,nexp) (value-of-cps nexp env (make-zero-k k))]
+;;     ;; evaluate the test, then continue with one branch as a tail call that reuses k
+;;     [`(if ,test ,conseq ,alt) (value-of-cps test env (make-if-k conseq alt env k))]
+;;     ;; bind k itself at address 0; if the body just returns, it returns to k
+;;     [`(letcc ,body) (value-of-cps body (extend-env k env) k)]
+;;     ;; evaluate k-exp to a continuation, then evaluate v-exp straight into it; the current k is dropped
+;;     [`(throw ,k-exp ,v-exp) (value-of-cps k-exp env (make-throw-k v-exp env))]
+;;     ;; evaluate e, then run the body in env extended with that value
+;;     [`(let ,e ,body) (value-of-cps e env (make-let-k body env k))]
+;;     ;; look up the lexical address and deliver what it holds
+;;     [`(var ,y) (apply-env env y k)]
+;;     ;; a closure is a value; it remembers the body and the definition-time env
+;;     [`(lambda ,body) (apply-k k (make-closure body env))]
+;;     ;; evaluate rator, then rand, then apply the closure with the caller's k
+;;     [`(app ,rator ,rand) (value-of-cps rator env (make-app-outer-k rand env k))]))
 
 ;; Reorganized for readability
 
 ;; Environments
 
 ;; empty-env: none -> env
-(define (empty-env)
-  `(empty-env))
+;; (define (empty-env)
+;;   `(empty-env))
 
 ;; extend-env: val env -> env
 ;; Purpose: Binds addr 0 to a^, then every other addr is one frame out (1, 2, 3, ...)
-(define (extend-env a^ env^)
-  `(extend-env ,a^ ,env^))
+;; (define (extend-env a^ env^)
+;;   `(extend-env ,a^ ,env^))
 
 ;; apply-env: env natnum continuation -> any
 ;; Purpose: Delivers the value stored at address y in env to k^.
-(define (apply-env env y k^)
-  (match env
-    ;; unbound: stop with an error and do not call k^
-    [`(empty-env) (error 'value-of "unbound identifier")]
-    ;; address 0 is this frame; otherwise look one frame out
-    [`(extend-env ,a^ ,env^)
-     (if (zero? y)
-         (apply-k k^ a^)
-         (apply-env env^ (sub1 y) k^))]))
+;; (define (apply-env env y k^)
+;;   (match env
+;;     ;; unbound: stop with an error and do not call k^
+;;     [`(empty-env) (error 'value-of "unbound identifier")]
+;;     ;; address 0 is this frame; otherwise look one frame out
+;;     [`(extend-env ,a^ ,env^)
+;;      (if (zero? y)
+;;          (apply-k k^ a^)
+;;          (apply-env env^ (sub1 y) k^))]))
 
 ;; Closures
 
 ;; make-closure: expr env -> closure
-(define (make-closure body^ env^) `(closure ,body^ ,env^))
+;; (define (make-closure body^ env^) `(closure ,body^ ,env^))
 
 ;; apply-closure: closure val continuation -> any
 ;; Purpose: Runs the closure's body with the argument at address 0, delivering to k^.
-(define (apply-closure c a k^)
-  (match c
-    [`(closure ,body^ ,env^)
-     (value-of-cps body^ (extend-env a env^) k^)]))
+;; (define (apply-closure c a k^)
+;;   (match c
+;;     [`(closure ,body^ ,env^)
+;;      (value-of-cps body^ (extend-env a env^) k^)]))
 
 ;; Continuations
 
-;; empty-k: -> continuation
-(define (empty-k) `(empty-k))
-
-;; one constructor per place where value-of-cps has work pending
-(define (make-mult-outer-k nexp2^ env^ k^) `(mult-outer-k ,nexp2^ ,env^ ,k^))
-(define (make-mult-inner-k v1^ k^) `(mult-inner-k ,v1^ ,k^))
-(define (make-sub1-k k^) `(sub1-k ,k^))
-(define (make-zero-k k^) `(zero-k ,k^))
-(define (make-if-k conseq^ alt^ env^ k^) `(if-k ,conseq^ ,alt^ ,env^ ,k^))
-(define (make-throw-k v-exp^ env^) `(throw-k ,v-exp^ ,env^))
-(define (make-let-k body^ env^ k^) `(let-k ,body^ ,env^ ,k^))
-(define (make-app-outer-k rand^ env^ k^) `(app-outer-k ,rand^ ,env^ ,k^))
-(define (make-app-inner-k f^ k^) `(app-inner-k ,f^ ,k^))
-
-;; apply-k: continuation val -> any
-;; Purpose: resumes the pending work in k with the incoming value v.
-(define (apply-k k v)
-  (match k
-    ;; nothing pending: v is the final answer
-    [`(empty-k) v]
-    ;; v is the first factor; go evaluate the second
-    [`(mult-outer-k ,nexp2^ ,env^ ,k^)
-     (value-of-cps nexp2^ env^ (make-mult-inner-k v k^))]
-    ;; v is the second factor; multiply and deliver
-    [`(mult-inner-k ,v1^ ,k^) (apply-k k^ (* v1^ v))]
-    [`(sub1-k ,k^) (apply-k k^ (sub1 v))]
-    [`(zero-k ,k^) (apply-k k^ (zero? v))]
-    ;; v is the test result; only the chosen branch runs
-    [`(if-k ,conseq^ ,alt^ ,env^ ,k^)
-     (if v
-         (value-of-cps conseq^ env^ k^)
-         (value-of-cps alt^ env^ k^))]
-    ;; v is the continuation being thrown to
-    [`(throw-k ,v-exp^ ,env^) (value-of-cps v-exp^ env^ v)]
-    ;; v is the bound value; run the body with it at address 0
-    [`(let-k ,body^ ,env^ ,k^) (value-of-cps body^ (extend-env v env^) k^)]
-    ;; v is the closure; go evaluate the argument
-    [`(app-outer-k ,rand^ ,env^ ,k^)
-     (value-of-cps rand^ env^ (make-app-inner-k v k^))]
-    ;; v is the argument; apply the closure
-    [`(app-inner-k ,f^ ,k^) (apply-closure f^ v k^)]))
+;; ;; empty-k: -> continuation
+;; (define (empty-k) `(empty-k))
+;; 
+;; ;; one constructor per place where value-of-cps has work pending
+;; (define (make-mult-outer-k nexp2^ env^ k^) `(mult-outer-k ,nexp2^ ,env^ ,k^))
+;; (define (make-mult-inner-k v1^ k^) `(mult-inner-k ,v1^ ,k^))
+;; (define (make-sub1-k k^) `(sub1-k ,k^))
+;; (define (make-zero-k k^) `(zero-k ,k^))
+;; (define (make-if-k conseq^ alt^ env^ k^) `(if-k ,conseq^ ,alt^ ,env^ ,k^))
+;; (define (make-throw-k v-exp^ env^) `(throw-k ,v-exp^ ,env^))
+;; (define (make-let-k body^ env^ k^) `(let-k ,body^ ,env^ ,k^))
+;; (define (make-app-outer-k rand^ env^ k^) `(app-outer-k ,rand^ ,env^ ,k^))
+;; (define (make-app-inner-k f^ k^) `(app-inner-k ,f^ ,k^))
 
 ;; (let ((f (lambda (f)
 ;;            (lambda (n)
@@ -232,28 +198,6 @@
 
 ;; The above program, translated
 ;; Notice that this test program is not quoted data.
-
-(define main
-  (lambda ()
-    (value-of-cps
-     (expression_let
-      (expression_lambda
-       (expression_lambda
-        (expression_if
-         (expression_zero (expression_var 0))
-         (expression_const 1)
-         (expression_mult (expression_var 0) (expression_app (expression_app (expression_var 1) (expression_var 1)) (expression_sub1 (expression_var 0)))))))
-      (expression_mult
-       (expression_letcc
-        (expression_app
-         (expression_app (expression_var 1) (expression_var 1))
-         (expression_throw (expression_var 0) (expression_app (expression_app (expression_var 1) (expression_var 1)) (expression_const 4)))))
-       (expression_const 5)))
-     (empty-env)
-     (empty-k))))
-
-
-
 
 #| ===== Project Part II ===== |#
 
@@ -377,29 +321,192 @@ than 64 MiB of uncompressed content.
 
 |#
 
-#| ===== Optional enrichment =====
+(define-registers expr env k v y c a)
+(define-program-counter pc)
 
-Problems 2–3 are optional. Gradescope does not require or test them.
-They extend the ParentheC pipeline in worthwhile directions, and you
-are strongly encouraged to attempt them. They deliberately have no
-starter stubs.
+(define-union envr
+  (empty-env)
+  (extend-env a env))
 
-|#
+(define-union kt
+  (empty-k jumpout)
+  (mult-outer-k nexp2 env k)
+  (mult-inner-k v1 k)
+  (sub1-k k)
+  (zero-k k)
+  (if-k conseq alt env k)
+  (throw-k v-exp env)
+  (let-k body env k)
+  (app-outer-k rand env k)
+  (app-inner-k f k))
 
-#| ===== Just Dessert ===== |#
+;; apply-env: env natnum continuation -> any
+;; Purpose: Delivers the value stored at address y in env to k.
+(define-label apply-env
+    (union-case env envr
+                [(empty-env) (error 'value-of "unbound identifier")]
+                [(extend-env a^ env^)
+                 (if (zero? y)
+                     (begin
+                       (set! v a^)
+                       (set! pc apply-k))
+                     (begin
+                       (set! env env^)
+                       (set! y (sub1 y))
+                       (set! pc apply-env)))]))
+                            
+                      
+(define-union clos
+  (closure body env))
 
-;; 2. Add a callcc form to your interpreter that behaves like Racket's
-;; call/cc. Change the test program to one that uses callcc and send
-;; this, along with any other required changes, to office hours for
-;; discussion.
+;; apply-closure: closure val continuation -> any
+;; Purpose: Runs the closure's body with the argument at address 0, delivering to k.
+(define-label apply-closure
+    (union-case c clos
+                [(closure body^ env^)
+                 (begin
+                   (set! expr body^)
+                   (set! env (envr_extend-env a env^))
+                   (set! pc value-of-cps))]))
 
-;; 3. Hosts more spartan. If you have another nasty, spartan, ornery
-;; host language in mind, and you'd like to hand compile to that
-;; language or write yourself a transpiler for that host, do so. Send
-;; Jason the upshot of your work. Interesting hosts might lack a
-;; garbage collector, higher-order procedures, and/or tail-call
-;; optimization. Java would, for instance, be an interesting choice
-;; for a transpiler. DCL, Pascal, wasm, BLISS, etc might also make
-;; interesting choices. Complete the required C path first; then ask
-;; for pre-clearance on an additional target so we can agree on a
-;; useful scope and test.
+;; value-of-cps: expression env continuation -> any
+;; Purpose: Delivers the value of expr, evaluated in env, to continuation k.
+(define-label value-of-cps
+    (union-case expr expression
+                [(const cexpr)
+                 (begin
+                   (set! v cexpr)
+                   (set! pc apply-k))]
+                [(mult nexp1 nexp2)
+                 (begin
+                   (set! k (kt_mult-outer-k nexp2 env k))
+                   (set! expr nexp1)
+                   (set! pc value-of-cps))]
+                [(sub1 nexp)
+                 (begin
+                   (set! k (kt_sub1-k k))
+                   (set! expr nexp)
+                   (set! pc value-of-cps))]                        
+                [(zero nexp)
+                 (begin
+                   (set! k (kt_zero-k k))
+                   (set! expr nexp)
+                   (set! pc value-of-cps))]
+                [(if test conseq alt)
+                 (begin
+                   (set! k (kt_if-k conseq alt env k))
+                   (set! expr test)
+                   (set! pc value-of-cps))]
+                [(letcc body)
+                 (begin
+                   (set! env (envr_extend-env k env))
+                   (set! expr body)
+                   (set! pc value-of-cps))]
+                [(throw k-exp v-exp)
+                 (begin
+                   (set! k (kt_throw-k v-exp env))
+                   (set! expr k-exp)
+                   (set! pc value-of-cps))]
+                [(let e body)
+                 (begin
+                   (set! k (kt_let-k body env k))
+                   (set! expr e)
+                   (set! pc value-of-cps))]
+                [(var n)
+                 (begin
+                   (set! y n)
+                   (set! pc apply-env))]
+                [(lambda body)
+                 (begin
+                   (set! v (clos_closure body env))
+                   (set! pc apply-k))]
+                [(app rator rand)
+                 (begin
+                   (set! k (kt_app-outer-k rand env k))
+                   (set! expr rator)
+                   (set! pc value-of-cps))]))
+
+;; apply-k: continuation val -> any
+;; Purpose: Resumes the pending work in k with the incoming value v.
+(define-label apply-k
+    (union-case k kt
+                [(empty-k jumpout) (dismount-trampoline jumpout)]
+                [(mult-outer-k nexp2^ env^ k^)
+                 (begin
+                   (set! k (kt_mult-inner-k v k^))
+                   (set! expr nexp2^)
+                   (set! env env^)
+                   (set! pc value-of-cps))]
+                [(mult-inner-k v1^ k^)
+                 (begin
+                   (set! k k^)
+                   (set! v (* v1^ v))
+                   (set! pc apply-k))]
+                [(sub1-k k^)
+                 (begin
+                   (set! k k^)
+                   (set! v (sub1 v))
+                   (set! pc apply-k))]
+                [(zero-k k^)
+                 (begin
+                   (set! k k^)
+                   (set! v (zero? v))
+                   (set! pc apply-k))]
+                [(if-k conseq^ alt^ env^ k^)
+                 (if v
+                     (begin
+                       (set! expr conseq^)
+                       (set! env env^)
+                       (set! k k^)
+                       (set! pc value-of-cps))
+                     (begin
+                       (set! expr alt^)
+                       (set! env env^)
+                       (set! k k^)
+                       (set! pc value-of-cps)))]
+                [(throw-k v-exp^ env^)
+                 (begin
+                   (set! k v)
+                   (set! expr v-exp^)
+                   (set! env env^)
+                   (set! pc value-of-cps))]
+                [(let-k body^ env^ k^)
+                 (begin
+                   (set! env (envr_extend-env v env^))
+                   (set! expr body^)
+                   (set! k k^)
+                   (set! pc value-of-cps))]
+                [(app-outer-k rand^ env^ k^)
+                 (begin
+                   (set! k (kt_app-inner-k v k^))
+                   (set! expr rand^)
+                   (set! env env^)
+                   (set! pc value-of-cps))]
+                [(app-inner-k f^ k^)
+                 (begin
+                   (set! c f^)
+                   (set! a v)
+                   (set! k k^)
+                   (set! pc apply-closure))]))
+
+(define-label main
+    (begin
+      (set! expr
+            (expression_let
+             (expression_lambda
+              (expression_lambda
+               (expression_if
+                (expression_zero (expression_var 0))
+                (expression_const 1)
+                (expression_mult (expression_var 0) (expression_app (expression_app (expression_var 1) (expression_var 1)) (expression_sub1 (expression_var 0)))))))
+             (expression_mult
+              (expression_letcc
+               (expression_app
+                (expression_app (expression_var 1) (expression_var 1))
+                (expression_throw (expression_var 0) (expression_app (expression_app (expression_var 1) (expression_var 1)) (expression_const 4)))))
+              (expression_const 5))))
+      (set! env (envr_empty-env))
+      ;; (set! k (kt_empty-k))
+      (set! pc value-of-cps)
+      (mount-trampoline kt_empty-k k pc)
+      (printf "Fact 5: ~s\n" v)))
